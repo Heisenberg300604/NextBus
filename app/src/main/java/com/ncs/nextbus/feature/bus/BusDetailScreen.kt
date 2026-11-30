@@ -63,6 +63,7 @@ import com.ncs.nextbus.core.designsystem.component.EmptyState
 import com.ncs.nextbus.core.designsystem.component.ErrorState
 import com.ncs.nextbus.core.designsystem.component.FreshnessIndicator
 import com.ncs.nextbus.core.designsystem.component.FuelBadge
+import com.ncs.nextbus.core.designsystem.component.ReportedDelayChip
 import com.ncs.nextbus.core.designsystem.component.InlineBanner
 import com.ncs.nextbus.core.designsystem.component.LoadingState
 import com.ncs.nextbus.core.designsystem.component.RouteBadge
@@ -321,6 +322,10 @@ private fun BusHeader(bus: LiveBus, now: Long) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             DelayChip(bus.delayMinutes, bus.isDelayed)
             FuelBadge(bus.route.fuelType)
+        }
+        bus.reportedDelay?.let { delay ->
+            Spacer(Modifier.height(Spacing.sm))
+            ReportedDelayChip(delay)
         }
         Spacer(Modifier.height(Spacing.lg))
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {

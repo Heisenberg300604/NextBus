@@ -17,6 +17,10 @@ import com.ncs.nextbus.core.model.NearbyBus
 import com.ncs.nextbus.core.model.RecentSearch
 import com.ncs.nextbus.core.model.ReferenceLocation
 import com.ncs.nextbus.core.model.Route
+import com.ncs.nextbus.core.data.ops.ServiceInfoRepository
+import com.ncs.nextbus.core.data.repository.AppModeRepository
+import com.ncs.nextbus.core.model.AppMode
+import com.ncs.nextbus.core.model.ServiceAlert
 import com.ncs.nextbus.core.model.Stop
 import com.ncs.nextbus.core.model.StopArrival
 import com.ncs.nextbus.core.model.StopWithDistance
@@ -49,6 +53,9 @@ data class HomeContent(
     val recentSearches: List<RecentSearch>,
     val activeTrip: Trip?,
     val activeTripBus: LiveBus?,
+    val appMode: AppMode = AppMode(),
+    /** Active alerts, with the route number they apply to (null for network-wide). */
+    val alerts: List<Pair<ServiceAlert, String?>> = emptyList(),
 ) {
     val isSameStop: Boolean get() = from != null && from.id == to?.id
     val canSearch: Boolean get() = from != null && to != null && !isSameStop
@@ -77,6 +84,8 @@ class HomeViewModel @Inject constructor(
     private val observeNearbyBuses: ObserveNearbyBusesUseCase,
     userDataRepository: UserDataRepository,
     preferencesRepository: PreferencesRepository,
+    serviceInfoRepository: ServiceInfoRepository,
+    appModeRepository: AppModeRepository,
 ) : ViewModel() {
     /** From/to as one value so a swap is a single, atomic update (no transient "same stop" state). */
     private val journey = MutableStateFlow(
@@ -93,6 +102,10 @@ class HomeViewModel @Inject constructor(
         UserContent(favorites, recents, trip, preferences.displayName)
     }
 
+    private val serviceInfo = combine(serviceInfoRepository.activeAlerts, appModeRepository.appMode) { alerts, mode ->
+        alerts to mode
+    }
+
     val uiState: StateFlow<HomeUiState> = retryTrigger
         .flatMapLatest {
             combine(
@@ -100,8 +113,13 @@ class HomeViewModel @Inject constructor(
                 observeNearbyBuses(),
                 userContent,
                 journey,
-            ) { network, nearby, user, selection ->
-                HomeUiState.Success(buildContent(network, nearby, user, selection.fromStopId, selection.toStopId)) as HomeUiState
+                serviceInfo,
+            ) { network, nearby, user, selection, (alerts, mode) ->
+                val content = buildContent(network, nearby, user, selection.fromStopId, selection.toStopId).copy(
+                    appMode = mode,
+                    alerts = alerts.map { alert -> alert to alert.routeId?.let { network.routesById[it]?.number } },
+                )
+                HomeUiState.Success(content) as HomeUiState
             }
                 .onStart { emit(HomeUiState.Loading) }
                 .catch { error ->

@@ -54,6 +54,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ncs.nextbus.R
 import com.ncs.nextbus.core.designsystem.component.BusListItem
+import com.ncs.nextbus.core.designsystem.component.DataModeBanner
+import com.ncs.nextbus.core.designsystem.component.ServiceAlertCard
 import com.ncs.nextbus.core.designsystem.component.ErrorState
 import com.ncs.nextbus.core.designsystem.component.FreshnessIndicator
 import com.ncs.nextbus.core.designsystem.component.InlineBanner
@@ -138,6 +140,7 @@ private fun HomeContentList(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         item { Greeting(content.displayName) }
+        item { DataModeBanner(content.appMode, Modifier.padding(horizontal = Spacing.screenHorizontal)) }
         item {
             JourneyPlannerCard(
                 from = content.from,
@@ -151,6 +154,16 @@ private fun HomeContentList(
         }
         if (!content.reference.isDevice) {
             item { LocationBanner(content.reference, onLocationPermissionChanged) }
+        }
+        if (content.alerts.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.home_service_alerts)) }
+            items(content.alerts, key = { "alert-${it.first.id}" }) { (alert, routeNumber) ->
+                ServiceAlertCard(
+                    alert = alert,
+                    routeLabel = routeNumber,
+                    modifier = Modifier.padding(horizontal = Spacing.screenHorizontal),
+                )
+            }
         }
         content.activeTrip?.let { trip ->
             item { ActiveTripCard(trip, content.activeTripBus, now, onTrack = { onBusClick(trip.busId) }, onSos = onOpenSos) }

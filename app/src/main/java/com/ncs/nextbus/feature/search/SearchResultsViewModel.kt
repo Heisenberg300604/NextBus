@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import com.ncs.nextbus.core.data.ops.ServiceInfoRepository
+import com.ncs.nextbus.core.model.RouteStatus
 import javax.inject.Inject
 
 sealed interface SearchResultsUiState {
@@ -35,6 +37,8 @@ sealed interface SearchResultsUiState {
         val to: Stop,
         val options: List<JourneyOption>,
         val isSaved: Boolean,
+        /** Suspended routes in the current data mode, keyed by route id. */
+        val suspendedRoutes: Map<String, RouteStatus> = emptyMap(),
     ) : SearchResultsUiState
 }
 
@@ -45,6 +49,7 @@ class SearchResultsViewModel @Inject constructor(
     private val transitRepository: TransitRepository,
     private val searchJourneys: SearchJourneysUseCase,
     private val userDataRepository: UserDataRepository,
+    private val serviceInfoRepository: ServiceInfoRepository,
 ) : ViewModel() {
     private val fromStopId: String = savedStateHandle["fromStopId"] ?: ""
     private val toStopId: String = savedStateHandle["toStopId"] ?: ""
@@ -58,12 +63,19 @@ class SearchResultsViewModel @Inject constructor(
                 if (from == null || to == null) {
                     flowOf(SearchResultsUiState.UnknownStops)
                 } else {
-                    combine(searchJourneys(fromStopId, toStopId), userDataRepository.savedJourneys) { options, saved ->
+                    combine(
+                        searchJourneys(fromStopId, toStopId),
+                        userDataRepository.savedJourneys,
+                        serviceInfoRepository.routeStatuses,
+                    ) { options, saved, statuses ->
+                        val suspended = statuses.filterValues { it.suspended }
                         SearchResultsUiState.Success(
                             from = from,
                             to = to,
-                            options = options,
+                            // Running routes first; a suspended route is still listed so people know why.
+                            options = options.sortedBy { it.route.id in suspended },
                             isSaved = saved.any { it.fromStopId == fromStopId && it.toStopId == toStopId },
+                            suspendedRoutes = suspended,
                         )
                     }
                 }

@@ -28,6 +28,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import com.ncs.nextbus.core.data.ops.ServiceInfoRepository
+import com.ncs.nextbus.core.model.RouteStatus
+import com.ncs.nextbus.core.model.ServiceAlert
 import javax.inject.Inject
 
 data class RouteStopRow(
@@ -49,6 +52,10 @@ data class RouteDetailContent(
     val isFavorite: Boolean,
     val minFare: Int,
     val maxFare: Int,
+    /** Set while the control room has this route suspended. */
+    val suspension: RouteStatus? = null,
+    /** Alerts for this route and network-wide alerts. */
+    val alerts: List<ServiceAlert> = emptyList(),
 )
 
 sealed interface RouteDetailUiState {
@@ -66,6 +73,7 @@ class RouteDetailViewModel @Inject constructor(
     liveBusRepository: LiveBusRepository,
     private val scheduleRepository: ScheduleRepository,
     private val userDataRepository: UserDataRepository,
+    serviceInfoRepository: ServiceInfoRepository,
 ) : ViewModel() {
     private val routeId: String = savedStateHandle["routeId"] ?: ""
     private val direction = savedStateHandle.getStateFlow(KEY_DIRECTION, Direction.OUTBOUND.name)
@@ -82,8 +90,13 @@ class RouteDetailViewModel @Inject constructor(
                         val dir = Direction.valueOf(name)
                         departuresFlow(route, dir).let { departures -> combine(flowOf(dir), departures) { d, times -> d to times } }
                     }
-                    combine(selected, liveBusRepository.liveBuses, userDataRepository.favoriteRouteIds) { (dir, departures), buses, favorites ->
-                        RouteDetailUiState.Success(buildContent(route, dir, departures, buses, routeId in favorites))
+                    val serviceInfo = combine(serviceInfoRepository.activeAlerts, serviceInfoRepository.routeStatuses) { alerts, statuses ->
+                        alerts.filter { it.routeId == null || it.routeId == routeId } to statuses[routeId]?.takeIf { it.suspended }
+                    }
+                    combine(selected, liveBusRepository.liveBuses, userDataRepository.favoriteRouteIds, serviceInfo) { (dir, departures), buses, favorites, (alerts, suspension) ->
+                        RouteDetailUiState.Success(
+                            buildContent(route, dir, departures, buses, routeId in favorites).copy(alerts = alerts, suspension = suspension),
+                        )
                     }
                 }
             }

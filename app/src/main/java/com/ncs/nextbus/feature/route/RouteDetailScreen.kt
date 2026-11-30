@@ -46,6 +46,8 @@ import com.ncs.nextbus.core.designsystem.component.ErrorState
 import com.ncs.nextbus.core.designsystem.component.FuelBadge
 import com.ncs.nextbus.core.designsystem.component.LoadingState
 import com.ncs.nextbus.core.designsystem.component.RouteBadge
+import com.ncs.nextbus.core.designsystem.component.RouteSuspendedBanner
+import com.ncs.nextbus.core.designsystem.component.ServiceAlertCard
 import com.ncs.nextbus.core.designsystem.component.SectionHeader
 import com.ncs.nextbus.core.designsystem.component.TimelineRow
 import com.ncs.nextbus.core.designsystem.component.TimelineState
@@ -157,6 +159,21 @@ private fun RouteDetailBody(
                     )
                 }
             }
+        }
+        content.suspension?.let { suspension ->
+            item {
+                RouteSuspendedBanner(
+                    suspension.reason,
+                    Modifier.padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.xs),
+                )
+            }
+        }
+        items(content.alerts, key = { "alert-${it.id}" }) { alert ->
+            ServiceAlertCard(
+                alert = alert,
+                routeLabel = alert.routeId?.let { route.number },
+                modifier = Modifier.padding(horizontal = Spacing.screenHorizontal, vertical = Spacing.xs),
+            )
         }
         item {
             SingleChoiceSegmentedButtonRow(

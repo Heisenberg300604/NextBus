@@ -42,6 +42,9 @@ import com.ncs.nextbus.R
 import com.ncs.nextbus.core.designsystem.component.EmptyState
 import com.ncs.nextbus.core.designsystem.component.ErrorState
 import com.ncs.nextbus.core.designsystem.component.FuelBadge
+import com.ncs.nextbus.core.designsystem.component.ReportedDelayChip
+import com.ncs.nextbus.core.designsystem.component.RouteSuspendedBanner
+import com.ncs.nextbus.core.model.RouteStatus
 import com.ncs.nextbus.core.designsystem.component.LoadingState
 import com.ncs.nextbus.core.designsystem.component.RouteBadge
 import com.ncs.nextbus.core.designsystem.theme.Spacing
@@ -142,7 +145,12 @@ fun SearchResultsScreen(
                         )
                     }
                     items(current.options, key = { "${it.route.id}-${it.direction}" }) { option ->
-                        JourneyOptionCard(option, onBusClick = onBusClick, onRouteClick = { onRouteClick(option.route.id) })
+                        JourneyOptionCard(
+                            option,
+                            suspension = current.suspendedRoutes[option.route.id],
+                            onBusClick = onBusClick,
+                            onRouteClick = { onRouteClick(option.route.id) },
+                        )
                     }
                 }
             }
@@ -151,7 +159,12 @@ fun SearchResultsScreen(
 }
 
 @Composable
-private fun JourneyOptionCard(option: JourneyOption, onBusClick: (String) -> Unit, onRouteClick: () -> Unit) {
+private fun JourneyOptionCard(
+    option: JourneyOption,
+    suspension: RouteStatus?,
+    onBusClick: (String) -> Unit,
+    onRouteClick: () -> Unit,
+) {
     val next = option.upcoming.firstOrNull()
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(Modifier.padding(Spacing.lg)) {
@@ -167,6 +180,14 @@ private fun JourneyOptionCard(option: JourneyOption, onBusClick: (String) -> Uni
                     )
                 }
                 FuelBadge(option.route.fuelType)
+            }
+            if (suspension != null) {
+                Spacer(Modifier.height(Spacing.md))
+                RouteSuspendedBanner(suspension.reason)
+            }
+            next?.liveBus?.reportedDelay?.let { delay ->
+                Spacer(Modifier.height(Spacing.sm))
+                ReportedDelayChip(delay)
             }
             Spacer(Modifier.height(Spacing.md))
             Row(verticalAlignment = Alignment.Bottom) {
