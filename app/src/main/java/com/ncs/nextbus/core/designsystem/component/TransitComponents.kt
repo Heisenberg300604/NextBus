@@ -71,8 +71,7 @@ fun BusListItem(
             )
             Spacer(Modifier.height(Spacing.xxs))
             FreshnessIndicator(
-                lastUpdatedMillis = liveBus.lastUpdatedMillis,
-                nowMillis = nowMillis,
+                bus = liveBus,
                 textStyle = MaterialTheme.typography.labelSmall,
             )
         }

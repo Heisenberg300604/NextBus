@@ -39,6 +39,7 @@ import com.ncs.nextbus.R
 import com.ncs.nextbus.core.designsystem.theme.NextBusTheme
 import com.ncs.nextbus.core.designsystem.theme.Spacing
 import com.ncs.nextbus.core.model.Freshness
+import com.ncs.nextbus.core.model.LiveBus
 import com.ncs.nextbus.core.model.FuelType
 import com.ncs.nextbus.core.ui.formatRelativeAge
 
@@ -121,21 +122,23 @@ fun LabelChip(
     }
 }
 
-/** Pulsing dot + "Live", "Updated 2 min ago" or "Offline". */
+/**
+ * Pulsing dot + "Live", "Updated 2 min ago" or "Offline". Buses from the demo simulator say
+ * "Simulated" instead of "Live": simulated data is never labelled as live.
+ */
 @Composable
 fun FreshnessIndicator(
-    lastUpdatedMillis: Long,
-    nowMillis: Long,
+    bus: LiveBus,
     modifier: Modifier = Modifier,
     textStyle: TextStyle = MaterialTheme.typography.labelMedium,
 ) {
     val colors = NextBusTheme.extendedColors
-    val freshness = Freshness.of(lastUpdatedMillis, nowMillis)
-    val (color, label) = when (freshness) {
-        Freshness.LIVE -> colors.success to stringResource(R.string.freshness_live)
+    val freshColor = if (bus.isSimulated) MaterialTheme.colorScheme.tertiary else colors.success
+    val (color, label) = when (bus.freshness) {
+        Freshness.LIVE -> freshColor to stringResource(if (bus.isSimulated) R.string.freshness_simulated else R.string.freshness_live)
         Freshness.STALE -> colors.warning to stringResource(
-            R.string.freshness_updated,
-            formatRelativeAge(nowMillis - lastUpdatedMillis),
+            if (bus.isSimulated) R.string.freshness_simulated_updated else R.string.freshness_updated,
+            formatRelativeAge(bus.reportAgeMillis),
         )
         Freshness.OFFLINE -> colors.offline to stringResource(R.string.freshness_offline)
     }
@@ -144,7 +147,7 @@ fun FreshnessIndicator(
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs + 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusDot(color = color, pulsing = freshness == Freshness.LIVE)
+        StatusDot(color = color, pulsing = bus.freshness == Freshness.LIVE)
         Text(label, style = textStyle, color = color)
     }
 }

@@ -7,7 +7,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.ncs.nextbus.core.model.AppMode
+import com.ncs.nextbus.core.model.DataMode
 import com.ncs.nextbus.core.model.EmergencyContact
+import com.ncs.nextbus.core.model.SimulationSpeed
 import com.ncs.nextbus.core.model.ThemeMode
 import com.ncs.nextbus.core.model.UserPreferences
 import kotlinx.coroutines.flow.Flow
@@ -59,6 +63,32 @@ class UserPreferencesDataSource @Inject constructor(
     suspend fun setEmergencyContacts(contacts: List<EmergencyContact>) =
         dataStore.edit { it[Keys.EMERGENCY_CONTACTS] = json.encodeToString(contacts) }
 
+    val appMode: Flow<AppMode> = safeData.map { prefs ->
+        AppMode(
+            dataMode = prefs[Keys.DATA_MODE]?.let { runCatching { DataMode.valueOf(it) }.getOrNull() } ?: DataMode.DEMO,
+            simulationSpeed = prefs[Keys.SIMULATION_SPEED]
+                ?.let { runCatching { SimulationSpeed.valueOf(it) }.getOrNull() }
+                ?: SimulationSpeed.REAL_TIME,
+        )
+    }
+
+    suspend fun setDataMode(mode: DataMode) = dataStore.edit { it[Keys.DATA_MODE] = mode.name }
+
+    suspend fun setSimulationSpeed(speed: SimulationSpeed) = dataStore.edit { it[Keys.SIMULATION_SPEED] = speed.name }
+
+    val alertNotificationsEnabled: Flow<Boolean> = safeData.map { it[Keys.ALERT_NOTIFICATIONS] ?: true }
+
+    suspend fun setAlertNotificationsEnabled(enabled: Boolean) =
+        dataStore.edit { it[Keys.ALERT_NOTIFICATIONS] = enabled }
+
+    suspend fun notifiedAlertIds(): Set<String> = safeData.first()[Keys.NOTIFIED_ALERT_IDS].orEmpty()
+
+    /** Remembers which alerts were already notified, keeping only the most recent ids. */
+    suspend fun addNotifiedAlertIds(ids: Collection<String>) = dataStore.edit { prefs ->
+        val merged = (prefs[Keys.NOTIFIED_ALERT_IDS].orEmpty() + ids).toList().takeLast(MAX_NOTIFIED_IDS)
+        prefs[Keys.NOTIFIED_ALERT_IDS] = merged.toSet()
+    }
+
     suspend fun seedVersion(): Int = safeData.first()[Keys.SEED_VERSION] ?: 0
 
     suspend fun setSeedVersion(version: Int) = dataStore.edit { it[Keys.SEED_VERSION] = version }
@@ -77,5 +107,13 @@ class UserPreferencesDataSource @Inject constructor(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val EMERGENCY_CONTACTS = stringPreferencesKey("emergency_contacts")
         val SEED_VERSION = intPreferencesKey("seed_version")
+        val DATA_MODE = stringPreferencesKey("data_mode")
+        val SIMULATION_SPEED = stringPreferencesKey("simulation_speed")
+        val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
+        val NOTIFIED_ALERT_IDS = stringSetPreferencesKey("notified_alert_ids")
+    }
+
+    private companion object {
+        const val MAX_NOTIFIED_IDS = 200
     }
 }

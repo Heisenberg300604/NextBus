@@ -409,7 +409,7 @@ private fun ActiveTripCard(trip: Trip, bus: LiveBus?, now: Long, onTrack: () -> 
             }
             if (bus != null) {
                 Spacer(Modifier.height(Spacing.xs))
-                FreshnessIndicator(bus.lastUpdatedMillis, now)
+                FreshnessIndicator(bus)
             }
             Spacer(Modifier.height(Spacing.md))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {

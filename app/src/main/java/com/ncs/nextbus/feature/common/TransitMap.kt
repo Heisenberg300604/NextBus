@@ -132,7 +132,7 @@ fun TransitMap(
         buses.forEach { bus ->
             key(bus.bus.id) {
                 val selected = bus.bus.id == selectedBusId
-                val offline = Freshness.of(bus.lastUpdatedMillis, nowMillis) == Freshness.OFFLINE
+                val offline = bus.freshness == Freshness.OFFLINE
                 // Bucket the heading so the marker bitmap is only re-rendered on meaningful turns.
                 val heading = ((bus.bearingDegrees / 15f).roundToInt() * 15) % 360
                 MarkerComposable(

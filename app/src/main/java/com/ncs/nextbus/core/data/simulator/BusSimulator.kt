@@ -95,6 +95,8 @@ class BusSimulator(private val network: TransitNetwork) {
             delayMinutes = delay.roundToInt(),
             lastUpdatedMillis = reportMillis,
             predictions = predictions,
+            isSimulated = true,
+            feedTimeMillis = nowMillis,
         )
     }
 

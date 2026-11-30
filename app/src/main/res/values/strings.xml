@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">NextBus</string>
+    <string name="app_name" translatable="false">SmartTransit</string>
 
     <!-- Top-level destinations -->
     <string name="nav_home">Home</string>
@@ -46,6 +46,8 @@
     <string name="freshness_live">Live</string>
     <string name="freshness_updated">Updated %1$s</string>
     <string name="freshness_offline">Offline</string>
+    <string name="freshness_simulated">Simulated</string>
+    <string name="freshness_simulated_updated">Simulated · updated %1$s</string>
     <string name="status_on_time">On time</string>
     <plurals name="status_minutes_late">
         <item quantity="one">%d min late</item>
@@ -94,7 +96,7 @@
     <string name="settings_location_denied">Not allowed. Tap to change.</string>
     <string name="settings_about">About</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_demo_data">Routes, timetables and buses are sample data for Chandigarh, simulated live on your device. The map needs an internet connection; everything else works offline.</string>
+    <string name="about_demo_data">Delhi-NCR pilot: routes, timetables, buses and staff are fictional sample data. In Demo mode the fleet is simulated on your device; Live mode shows only buses whose driver is sharing GPS on this device. The map needs an internet connection; everything else works offline.</string>
 
     <!-- Features -->
     <string name="bus_about">About this bus</string>
@@ -137,10 +139,10 @@
     <string name="journey_to">To</string>
     <string name="journey_to_stop">to %1$s</string>
     <string name="location_banner_locating">Finding your location…</string>
-    <string name="location_banner_no_permission">Distances are from Sector 17 Plaza. Turn on location to see what\'s near you.</string>
-    <string name="location_banner_out_of_area">You\'re outside the NextBus area, so distances are from Sector 17 Plaza.</string>
+    <string name="location_banner_no_permission">Distances are from Connaught Place. Turn on location to see what\'s near you.</string>
+    <string name="location_banner_out_of_area">You\'re outside the SmartTransit area, so distances are from Connaught Place.</string>
     <string name="location_banner_turn_on">Turn on</string>
-    <string name="location_banner_unavailable">Location is unavailable. Distances are from Sector 17 Plaza.</string>
+    <string name="location_banner_unavailable">Location is unavailable. Distances are from Connaught Place.</string>
     <string name="map_all_routes">All routes</string>
     <string name="map_my_location">Show my location</string>
     <string name="map_recenter_bus">Follow bus</string>
@@ -217,7 +219,7 @@
     <string name="sos_call_emergency_body">Police, fire and ambulance (India)</string>
     <string name="sos_contacts">Emergency contacts</string>
     <string name="sos_message_driver">Driver: %1$s, contact %2$s.</string>
-    <string name="sos_message_footer">Sent from NextBus.</string>
+    <string name="sos_message_footer">Sent from SmartTransit.</string>
     <string name="sos_message_header">SOS: %1$s needs help.</string>
     <string name="sos_message_location">Location: %1$s (as of %2$s).</string>
     <string name="sos_message_no_location">Location: unavailable.</string>
@@ -250,7 +252,7 @@
     <string name="trip_end">End trip</string>
     <string name="trip_ended">Trip saved to history</string>
     <string name="trip_start">I\'m on this bus</string>
-    <string name="trip_started">Trip started. NextBus will keep track of it.</string>
+    <string name="trip_started">Trip started. SmartTransit will keep track of it.</string>
     <string name="trip_track">Track</string>
     <plurals name="bus_seats">
         <item quantity="one">%d seat</item>

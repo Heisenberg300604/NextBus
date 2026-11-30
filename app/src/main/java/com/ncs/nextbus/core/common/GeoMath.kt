@@ -74,6 +74,33 @@ class PolylineMeasure(private val points: List<GeoPoint>) {
         return GeoMath.bearingDegrees(points[i], points[i + 1])
     }
 
+    /**
+     * Distance along the polyline of the point closest to [point], using a local flat-earth projection
+     * (accurate to metres over city distances).
+     */
+    fun project(point: GeoPoint): Double {
+        val cosLat = cos(Math.toRadians(point.latitude))
+        fun x(p: GeoPoint) = p.longitude * cosLat
+        fun y(p: GeoPoint) = p.latitude
+        var best = 0.0
+        var bestDistance = Double.MAX_VALUE
+        for (i in 0 until points.size - 1) {
+            val a = points[i]
+            val b = points[i + 1]
+            val dx = x(b) - x(a)
+            val dy = y(b) - y(a)
+            val lengthSquared = dx * dx + dy * dy
+            val t = if (lengthSquared == 0.0) 0.0 else (((x(point) - x(a)) * dx + (y(point) - y(a)) * dy) / lengthSquared).coerceIn(0.0, 1.0)
+            val foot = GeoMath.interpolate(a, b, t)
+            val d = GeoMath.distanceMeters(point, foot)
+            if (d < bestDistance) {
+                bestDistance = d
+                best = cumulative[i] + (cumulative[i + 1] - cumulative[i]) * t
+            }
+        }
+        return best
+    }
+
     private fun segmentIndex(distanceMeters: Double): Int {
         val d = distanceMeters.coerceIn(0.0, lengthMeters)
         // Last segment whose start is at or before d.

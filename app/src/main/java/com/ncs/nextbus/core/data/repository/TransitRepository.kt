@@ -2,6 +2,9 @@ package com.ncs.nextbus.core.data.repository
 
 import androidx.room.withTransaction
 import com.ncs.nextbus.core.common.IoDispatcher
+import com.ncs.nextbus.core.data.auth.PinHasher
+import com.ncs.nextbus.core.data.database.BusAssignmentEntity
+import com.ncs.nextbus.core.data.database.StaffAccountEntity
 import com.ncs.nextbus.core.data.database.NextBusDatabase
 import com.ncs.nextbus.core.data.database.TransitEntities
 import com.ncs.nextbus.core.data.database.toEntities
@@ -54,10 +57,16 @@ class TransitSeeder @Inject constructor(
 ) {
     suspend fun ensureSeeded() {
         val dao = database.transitDao()
+        val staffDao = database.staffDao()
+        if (staffDao.count() == 0) seedStaff()
         if (preferences.seedVersion() == SeedNetwork.VERSION && dao.stopCount() > 0) return
 
         Timber.i("Seeding transit network v%d", SeedNetwork.VERSION)
-        val entities = SeedBuilder.build().toEntities()
+        val network = SeedBuilder.build()
+        val entities = network.toEntities()
+        val assignments = SeedNetwork.staff.flatMap { staff ->
+            network.buses.filter { it.routeId in staff.routeIds }.map { BusAssignmentEntity(staff.id, it.id) }
+        }
         database.withTransaction {
             dao.clearBuses()
             dao.clearRouteStops()
@@ -67,7 +76,30 @@ class TransitSeeder @Inject constructor(
             dao.insertRoutes(entities.routes)
             dao.insertRouteStops(entities.routeStops)
             dao.insertBuses(entities.buses)
+            staffDao.clearAssignments()
+            staffDao.insertAssignments(assignments)
         }
         preferences.setSeedVersion(SeedNetwork.VERSION)
+    }
+
+    /**
+     * Provisions the demo staff roster. This stands in for an administrative provisioning process:
+     * the app has no way to create accounts or change roles. Existing rows are never overwritten.
+     */
+    private suspend fun seedStaff() {
+        val accounts = SeedNetwork.staff.map { staff ->
+            val salt = PinHasher.newSalt()
+            StaffAccountEntity(
+                id = staff.id,
+                displayName = staff.name,
+                role = staff.role.name,
+                phone = staff.phone,
+                pinHash = PinHasher.hash(staff.demoPin, salt),
+                pinSalt = salt,
+                active = true,
+                shareContactInSos = false,
+            )
+        }
+        database.staffDao().insertIfAbsent(accounts)
     }
 }

@@ -3,7 +3,6 @@ package com.ncs.nextbus.feature.route
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ncs.nextbus.core.common.TimeSource
 import com.ncs.nextbus.core.data.repository.LiveBusRepository
 import com.ncs.nextbus.core.data.repository.ScheduleRepository
 import com.ncs.nextbus.core.data.repository.TransitRepository
@@ -67,7 +66,6 @@ class RouteDetailViewModel @Inject constructor(
     liveBusRepository: LiveBusRepository,
     private val scheduleRepository: ScheduleRepository,
     private val userDataRepository: UserDataRepository,
-    private val timeSource: TimeSource,
 ) : ViewModel() {
     private val routeId: String = savedStateHandle["routeId"] ?: ""
     private val direction = savedStateHandle.getStateFlow(KEY_DIRECTION, Direction.OUTBOUND.name)
@@ -112,7 +110,7 @@ class RouteDetailViewModel @Inject constructor(
     private fun departuresFlow(route: Route, direction: Direction): Flow<List<Long>> = flow {
         val originIndex = if (direction == Direction.OUTBOUND) 0 else route.stops.lastIndex
         while (true) {
-            emit(scheduleRepository.scheduledArrivals(route.id, originIndex, direction, timeSource.nowMillis(), DEPARTURES_SHOWN))
+            emit(scheduleRepository.scheduledArrivals(route.id, originIndex, direction, scheduleRepository.feedNowMillis(), DEPARTURES_SHOWN))
             delay(DEPARTURES_REFRESH_MILLIS)
         }
     }

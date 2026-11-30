@@ -114,7 +114,7 @@ fun StopDetailScreen(
                     ListItem(
                         headlineContent = { Text(towards(arrival.liveBus.route, arrival.direction), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = {
-                            FreshnessIndicator(arrival.liveBus.lastUpdatedMillis, now, textStyle = MaterialTheme.typography.labelSmall)
+                            FreshnessIndicator(arrival.liveBus, textStyle = MaterialTheme.typography.labelSmall)
                         },
                         leadingContent = { RouteBadge(arrival.liveBus.route.number, arrival.liveBus.route.colorArgb) },
                         trailingContent = {

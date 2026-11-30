@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.ncs.nextbus.core.data.repository.TransitRepository
 import com.ncs.nextbus.core.domain.ObserveNearestStopsUseCase
 import com.ncs.nextbus.core.domain.ObserveReferenceLocationUseCase
+import com.ncs.nextbus.core.domain.StopSearch
 import com.ncs.nextbus.core.model.Route
 import com.ncs.nextbus.core.model.Stop
-import com.ncs.nextbus.core.model.TransitNetwork
 import com.ncs.nextbus.navigation.StopField
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import java.util.Locale
 import javax.inject.Inject
 
 data class StopOption(val stop: Stop, val distanceMeters: Double, val routes: List<Route>)
@@ -29,6 +28,8 @@ sealed interface StopPickerUiState {
         /** Shown above the results when the query is empty and the device location is known. */
         val nearest: StopOption?,
         val results: List<StopOption>,
+        /** Routes whose number or name matches the query, so passengers can open a route directly. */
+        val matchingRoutes: List<Route> = emptyList(),
     ) : StopPickerUiState
 }
 
@@ -55,7 +56,8 @@ class StopPickerViewModel @Inject constructor(
         StopPickerUiState.Success(
             query = q,
             nearest = if (q.isBlank() && reference.isDevice) options.firstOrNull() else null,
-            results = filter(q, options, network),
+            results = filter(q, options),
+            matchingRoutes = StopSearch.matchingRoutes(q, network.routes),
         ) as StopPickerUiState
     }
         .catch { emit(StopPickerUiState.Error) }
@@ -69,23 +71,13 @@ class StopPickerViewModel @Inject constructor(
         const val KEY_QUERY = "query"
         const val MAX_QUERY_LENGTH = 60
 
-        private fun normalize(text: String) = text.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N} ]"), " ")
-
-        /**
-         * Matches stop names containing every word of the query, or stops served by a route whose number
-         * equals the query (e.g. "1a"). Name-prefix matches rank first, then nearer stops.
-         */
-        fun filter(query: String, options: List<StopOption>, network: TransitNetwork): List<StopOption> {
-            val q = normalize(query).trim()
-            if (q.isEmpty()) return options
-            val tokens = q.split(Regex("\\s+"))
-            val routeMatch = network.routes.filter { normalize(it.number).trim() == q }.map { it.id }.toSet()
+        /** Fuzzy, bilingual match (see [StopSearch]); best matches first, then nearer stops. */
+        fun filter(query: String, options: List<StopOption>): List<StopOption> {
+            if (StopSearch.normalize(query).isEmpty()) return options
             return options
-                .filter { option ->
-                    val name = normalize(option.stop.name)
-                    tokens.all { name.contains(it) } || option.routes.any { it.id in routeMatch }
-                }
-                .sortedWith(compareBy({ !normalize(it.stop.name).trimStart().startsWith(q) }, { it.distanceMeters }))
+                .mapNotNull { option -> StopSearch.score(query, option.stop, option.routes)?.let { option to it } }
+                .sortedWith(compareBy({ it.second }, { it.first.distanceMeters }))
+                .map { it.first }
         }
     }
 }

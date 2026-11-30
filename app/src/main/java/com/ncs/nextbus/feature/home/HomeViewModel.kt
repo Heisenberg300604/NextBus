@@ -149,7 +149,6 @@ class HomeViewModel @Inject constructor(
                 ObserveStopArrivalsUseCase.arrivalsAt(it.stop.id, liveBuses, ObserveStopArrivalsUseCase.DEFAULT_HORIZON_SECONDS)
                     .take(ARRIVALS_LIMIT)
             }.orEmpty()
-            val now = liveBuses.maxOfOrNull { it.lastUpdatedMillis } ?: 0L
             return HomeContent(
                 displayName = user.displayName,
                 from = fromId?.let(network.stopsById::get),
@@ -158,7 +157,7 @@ class HomeViewModel @Inject constructor(
                 nearestStop = nearestStop,
                 nearestStopArrivals = arrivals,
                 nearbyBuses = nearby.buses
-                    .filter { Freshness.of(it.liveBus.lastUpdatedMillis, now) != Freshness.OFFLINE }
+                    .filter { it.liveBus.freshness != Freshness.OFFLINE }
                     .take(NEARBY_LIMIT),
                 favoriteRoutes = user.favoriteRouteIds.mapNotNull(network.routesById::get),
                 recentSearches = user.recentSearches.mapNotNull { ref ->

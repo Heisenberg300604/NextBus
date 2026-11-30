@@ -1,13 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
--->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below. Preferences (theme, name, emergency contacts) are backed up. The database
+     (staff credentials, service runs, driver GPS, audit log) and the encrypted session are not:
+     the session key lives in this device's Keystore and operational data must not leave the device. -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <exclude domain="database" path="nextbus.db" />
+    <exclude domain="database" path="nextbus.db-wal" />
+    <exclude domain="database" path="nextbus.db-shm" />
+    <exclude domain="sharedpref" path="secure_session.xml" />
 </full-backup-content>

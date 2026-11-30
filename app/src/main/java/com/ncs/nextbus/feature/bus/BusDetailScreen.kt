@@ -186,7 +186,7 @@ private fun BusDetailBody(
     var showPassedStops by rememberSaveable { mutableStateOf(false) }
     val onShowPassedStops = { showPassedStops = true }
     val bus = content.liveBus
-    val freshness = Freshness.of(bus.lastUpdatedMillis, now)
+    val freshness = bus.freshness
     val context = LocalContext.current
 
     LazyColumn(
@@ -314,7 +314,7 @@ private fun BusHeader(bus: LiveBus, now: Long) {
             Spacer(Modifier.width(Spacing.md))
             Column(Modifier.weight(1f)) {
                 Text(towards(bus.route, bus.direction), style = MaterialTheme.typography.titleLarge)
-                FreshnessIndicator(bus.lastUpdatedMillis, now)
+                FreshnessIndicator(bus)
             }
         }
         Spacer(Modifier.height(Spacing.md))
@@ -392,7 +392,6 @@ private fun BusFacts(bus: LiveBus) {
     ) {
         Fact(stringResource(R.string.bus_registration), bus.bus.registration)
         Fact(stringResource(R.string.bus_capacity), pluralStringResource(R.plurals.bus_seats, bus.bus.capacity, bus.bus.capacity))
-        Fact(stringResource(R.string.bus_driver), bus.bus.driverName)
         Fact(stringResource(R.string.route_frequency_label), stringResource(R.string.route_every_minutes, bus.route.headwayMinutes))
     }
 }

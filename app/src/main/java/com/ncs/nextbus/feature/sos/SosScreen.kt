@@ -216,8 +216,9 @@ private fun sosMessage(content: SosContent): String {
             bus?.headsign?.name ?: "-",
             bus?.nextStop?.stop?.name ?: trip.boardStopName,
         )
-        if (bus != null) {
-            lines += stringResource(R.string.sos_message_driver, bus.bus.driverName, bus.bus.driverPhone)
+        // Driver details are included only if the driver of this run opted in to sharing them.
+        bus?.driverContact?.let { contact ->
+            lines += stringResource(R.string.sos_message_driver, contact.name, contact.phone)
         }
     }
     val location = content.location
