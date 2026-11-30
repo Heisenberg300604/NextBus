@@ -105,7 +105,6 @@
     <string name="bus_departs_soon">Waiting to depart</string>
     <string name="bus_detail_title">%1$s · %2$s</string>
     <string name="bus_detail_title_generic">Bus</string>
-    <string name="bus_driver">Driver</string>
     <string name="bus_not_found_body">This bus is no longer in service.</string>
     <string name="bus_not_found_title">Bus not found</string>
     <string name="bus_registration">Registration</string>

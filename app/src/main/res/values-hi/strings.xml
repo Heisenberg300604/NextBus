@@ -95,7 +95,6 @@
     <string name="bus_departs_soon">रवाना होने का इंतज़ार</string>
     <string name="bus_detail_title">%1$s · %2$s</string>
     <string name="bus_detail_title_generic">बस</string>
-    <string name="bus_driver">ड्राइवर</string>
     <string name="bus_not_found_body">यह बस अब सेवा में नहीं है।</string>
     <string name="bus_not_found_title">बस नहीं मिली</string>
     <string name="bus_registration">पंजीकरण</string>

@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import com.ncs.nextbus.core.common.IoDispatcher
 import com.ncs.nextbus.core.model.UserRole
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -88,17 +89,17 @@ class KeystoreSessionStore @Inject constructor(
         runCatching { json.decodeFromString<Session>(decrypt(blob)) }
             .onFailure {
                 Timber.w(it, "Discarding unreadable session")
-                prefs.edit().remove(KEY_SESSION).apply()
+                prefs.edit { remove(KEY_SESSION) }
             }
             .getOrNull()
     }
 
     override suspend fun write(session: Session) = withContext(ioDispatcher) {
-        prefs.edit().putString(KEY_SESSION, encrypt(json.encodeToString(session))).apply()
+        prefs.edit { putString(KEY_SESSION, encrypt(json.encodeToString(session))) }
     }
 
     override suspend fun clear() = withContext(ioDispatcher) {
-        prefs.edit().remove(KEY_SESSION).apply()
+        prefs.edit { remove(KEY_SESSION) }
     }
 
     private fun key(): SecretKey {
