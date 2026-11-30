@@ -12,6 +12,7 @@ enum class StopField { FROM, TO }
 @Serializable data class RouteDetailRoute(val routeId: String)
 @Serializable data class StopDetailRoute(val stopId: String)
 @Serializable data object SosRoute
+@Serializable data object StaffSignInRoute
 
 /** Keys used to hand a picked stop back to the screen that opened the picker. */
 object NavResults {

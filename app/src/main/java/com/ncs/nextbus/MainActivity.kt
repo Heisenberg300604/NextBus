@@ -53,7 +53,11 @@ class MainActivity : AppCompatActivity() {
 
             NextBusTheme(darkTheme = darkTheme, dynamicColor = preferences.useDynamicColor) {
                 if (preferences.onboardingCompleted) {
-                    NextBusApp(onLocationPermissionChanged = viewModel::refreshLocationPermission)
+                    val principal by viewModel.principal.collectAsStateWithLifecycle()
+                    NextBusApp(
+                        role = principal.role,
+                        onLocationPermissionChanged = viewModel::refreshLocationPermission,
+                    )
                 } else {
                     OnboardingScreen(
                         onLocationPermissionResult = { viewModel.refreshLocationPermission() },
