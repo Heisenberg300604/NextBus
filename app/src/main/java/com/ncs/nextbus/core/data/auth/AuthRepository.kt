@@ -115,9 +115,9 @@ class LocalAuthRepository @Inject constructor(
         emitAll(session)
     }.flatMapLatest { current ->
         if (current == null) {
-            flowOf(Principal.Passenger)
+            flowOf<Principal>(Principal.Passenger)
         } else {
-            flow {
+            flow<Principal> {
                 val remaining = current.expiresAtMillis - timeSource.nowMillis()
                 if (remaining > 0) {
                     emit(current.toPrincipal())

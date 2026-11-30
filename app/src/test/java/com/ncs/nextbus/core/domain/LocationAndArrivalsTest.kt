@@ -18,10 +18,10 @@ class LocationAndArrivalsTest {
 
     @Test
     fun `device location inside the service area is used`() {
-        val pu = GeoPoint(30.7585, 76.7680)
+        val noida = GeoPoint(28.5701, 77.3221)
         assertEquals(
-            ReferenceLocation(pu, LocationSource.DEVICE),
-            ObserveReferenceLocationUseCase.resolve(DeviceLocation.Located(pu)),
+            ReferenceLocation(noida, LocationSource.DEVICE),
+            ObserveReferenceLocationUseCase.resolve(DeviceLocation.Located(noida)),
         )
     }
 
@@ -46,17 +46,17 @@ class LocationAndArrivalsTest {
         assertEquals(nearbyBuses.sortedBy { it.distanceMeters }, nearbyBuses)
 
         val stops = ObserveNearestStopsUseCase.sortByDistance(reference, seedNetwork.stops)
-        assertEquals("plaza", stops.first().stop.id)
+        assertEquals("cp", stops.first().stop.id)
         assertEquals(0.0, stops.first().distanceMeters, 1.0)
     }
 
     @Test
     fun `stop arrivals are sorted, within horizon, and exclude terminating buses`() {
-        val arrivals = ObserveStopArrivalsUseCase.arrivalsAt("pec", buses, horizonSeconds = 60 * 60)
+        val arrivals = ObserveStopArrivalsUseCase.arrivalsAt("huda", buses, horizonSeconds = 60 * 60)
         assertTrue(arrivals.isNotEmpty())
         assertEquals(arrivals.sortedBy { it.etaSeconds }, arrivals)
         assertTrue(arrivals.all { it.etaSeconds <= 3600 })
-        // PEC is the last stop of route 1A, so only buses heading back (inbound) can be boarded there.
+        // Millennium City Centre is the last stop of route ST5, so only buses heading back (inbound) can be boarded there.
         assertTrue(arrivals.all { it.direction == Direction.INBOUND })
     }
 }

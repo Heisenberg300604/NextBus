@@ -16,24 +16,24 @@ class SearchJourneysTest {
 
     @Test
     fun `finds outbound and inbound directions`() {
-        val out = search("isbt43", "pec")
-        assertEquals(listOf("r1"), out.map { it.route.id })
+        val out = search("jnu", "indiagate")
+        assertEquals(listOf("st2"), out.map { it.route.id })
         assertEquals(Direction.OUTBOUND, out.single().direction)
 
-        val back = search("pec", "isbt43")
+        val back = search("indiagate", "jnu")
         assertEquals(Direction.INBOUND, back.single().direction)
         assertEquals(out.single().distanceMeters, back.single().distanceMeters, 1e-6)
     }
 
     @Test
     fun `returns every route serving both stops`() {
-        val options = search("plaza", "tribune")
-        assertEquals(setOf("r3", "r4"), options.map { it.route.id }.toSet())
+        val options = search("lajpat", "ashram")
+        assertEquals(setOf("st3", "st12"), options.map { it.route.id }.toSet())
     }
 
     @Test
     fun `upcoming buses are on the route, in the right direction, soonest first`() {
-        search("sec35", "tribune").forEach { option ->
+        search("moolchand", "ashram").forEach { option ->
             assertTrue(option.upcoming.size in 1..SearchJourneysUseCase.MAX_UPCOMING)
             assertEquals(option.upcoming.sortedBy { it.etaSeconds }, option.upcoming)
             option.upcoming.forEach { assertEquals(option.route.id, it.liveBus.route.id) }
@@ -42,16 +42,16 @@ class SearchJourneysTest {
 
     @Test
     fun `results are ordered by earliest arrival`() {
-        val options = search("plaza", "tribune")
+        val options = search("lajpat", "ashram")
         val arrivals = options.map { (it.nextEtaSeconds ?: 0) + it.rideMinutes * 60 }
         assertEquals(arrivals.sorted(), arrivals)
     }
 
     @Test
     fun `no direct route or same stop gives no results`() {
-        assertTrue(search("pec", "elante").isEmpty())
-        assertTrue(search("plaza", "plaza").isEmpty())
-        assertTrue(search("plaza", "nowhere").isEmpty())
+        assertTrue(search("indiagate", "huda").isEmpty())
+        assertTrue(search("cp", "cp").isEmpty())
+        assertTrue(search("cp", "nowhere").isEmpty())
     }
 
     @Test
@@ -61,7 +61,7 @@ class SearchJourneysTest {
         assertEquals(15, FareCalculator.fareFor(3_001.0))
         assertEquals(20, FareCalculator.fareFor(9_999.0))
         assertEquals(25, FareCalculator.fareFor(25_000.0))
-        val option = search("isbt43", "pec").single()
+        val option = search("jnu", "indiagate").single()
         assertEquals(FareCalculator.fareFor(option.distanceMeters), option.fareRupees)
     }
 }

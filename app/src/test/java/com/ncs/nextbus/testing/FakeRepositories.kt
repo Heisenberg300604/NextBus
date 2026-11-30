@@ -19,6 +19,8 @@ class FakeLiveBusRepository(
     val buses = MutableStateFlow(initial)
     override val liveBuses: Flow<List<LiveBus>> = buses
 
+    override fun feedNowMillis(): Long = FIXED_NOW
+
     override suspend fun scheduledArrivals(
         routeId: String,
         stopIndex: Int,

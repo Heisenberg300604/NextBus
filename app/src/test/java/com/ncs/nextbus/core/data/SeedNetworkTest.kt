@@ -4,6 +4,7 @@ import com.ncs.nextbus.core.common.GeoMath
 import com.ncs.nextbus.core.data.database.toEntities
 import com.ncs.nextbus.core.data.seed.SeedBuilder
 import com.ncs.nextbus.core.data.seed.SeedNetwork
+import com.ncs.nextbus.core.model.UserRole
 import com.ncs.nextbus.testing.seedNetwork
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -52,7 +53,8 @@ class SeedNetworkTest {
         network.routes.forEach { route ->
             val kmh = route.lengthMeters / 1000 / (route.runMinutes / 60)
             assertTrue("${route.id} average $kmh km/h", kmh in 12.0..30.0)
-            assertTrue("${route.id} run ${route.runMinutes} min", route.runMinutes in 10.0..45.0)
+            // NCR corridors (Dwarka, Faridabad) are long; no single run should exceed 75 minutes.
+            assertTrue("${route.id} run ${route.runMinutes} min", route.runMinutes in 10.0..75.0)
         }
     }
 
@@ -65,8 +67,29 @@ class SeedNetworkTest {
     fun `stops are within the service area`() {
         network.stops.forEach { stop ->
             val d = GeoMath.distanceMeters(stop.location, SeedNetwork.CITY_CENTER)
-            assertTrue("${stop.id} is ${d}m from centre", d < 10_000)
+            assertTrue("${stop.id} is ${d}m from centre", d < SeedNetwork.SERVICE_RADIUS_METERS)
         }
+    }
+
+    @Test
+    fun `pilot network meets the minimum size`() {
+        assertTrue("${network.routes.size} routes", network.routes.size >= 10)
+        assertTrue("${network.stops.size} stops", network.stops.size >= 60)
+    }
+
+    @Test
+    fun `every stop has a Hindi name in Devanagari`() {
+        network.stops.forEach { stop ->
+            assertTrue("${stop.id} has no Hindi name", stop.nameHi.any { it in '\u0900'..'\u097F' })
+        }
+    }
+
+    @Test
+    fun `staff roster covers every route and has control room accounts`() {
+        val drivers = SeedNetwork.staff.filter { it.role == UserRole.DRIVER }
+        assertEquals(network.routes.map { it.id }.toSet(), drivers.flatMap { it.routeIds }.toSet())
+        assertTrue(SeedNetwork.staff.any { it.role == UserRole.CONTROL_ROOM })
+        assertEquals(SeedNetwork.staff.size, SeedNetwork.staff.map { it.id }.toSet().size)
     }
 
     @Test

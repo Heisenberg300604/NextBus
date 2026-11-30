@@ -50,7 +50,7 @@ class HomeViewModelTest {
         viewModel.uiState.test {
             val content = awaitContent()
             assertEquals(LocationSource.NO_PERMISSION, content.reference.source)
-            assertEquals("plaza", content.nearestStop?.stop?.id)
+            assertEquals("cp", content.nearestStop?.stop?.id)
             assertTrue(content.nearbyBuses.size <= HomeViewModel.NEARBY_LIMIT)
             assertNull(content.activeTrip)
             cancelAndIgnoreRemainingEvents()
@@ -59,10 +59,10 @@ class HomeViewModelTest {
 
     @Test
     fun `device location near a stop makes it the nearest stop`() = runTest {
-        location.location.value = DeviceLocation.Located(GeoPoint(30.7586, 76.7681))
+        location.location.value = DeviceLocation.Located(GeoPoint(28.5701, 77.3221))
         viewModel.uiState.test {
             val content = awaitContent { it.reference.isDevice }
-            assertEquals("pu", content.nearestStop?.stop?.id)
+            assertEquals("noida18", content.nearestStop?.stop?.id)
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -71,17 +71,17 @@ class HomeViewModelTest {
     fun `picking and swapping stops drives the planner`() = runTest {
         viewModel.uiState.test {
             awaitContent()
-            viewModel.onStopPicked(StopField.FROM, "plaza")
-            viewModel.onStopPicked(StopField.TO, "tribune")
+            viewModel.onStopPicked(StopField.FROM, "cp")
+            viewModel.onStopPicked(StopField.TO, "janpath")
             var content = awaitContent { it.to != null }
-            assertEquals("plaza", content.from?.id)
+            assertEquals("cp", content.from?.id)
             assertTrue(content.canSearch)
 
             viewModel.swapStops()
-            content = awaitContent { it.from?.id == "tribune" }
-            assertEquals("plaza", content.to?.id)
+            content = awaitContent { it.from?.id == "janpath" }
+            assertEquals("cp", content.to?.id)
 
-            viewModel.onStopPicked(StopField.TO, "tribune")
+            viewModel.onStopPicked(StopField.TO, "janpath")
             content = awaitContent { it.isSameStop }
             assertFalse(content.canSearch)
             cancelAndIgnoreRemainingEvents()

@@ -33,20 +33,20 @@ class SearchResultsViewModelTest {
 
     @Test
     fun `shows direct options and records the search`() = runTest {
-        val vm = viewModel("isbt43", "pec")
+        val vm = viewModel("jnu", "indiagate")
         vm.uiState.test {
             var state = awaitItem()
             while (state !is SearchResultsUiState.Success) state = awaitItem()
-            assertEquals("r1", state.options.single().route.id)
+            assertEquals("st2", state.options.single().route.id)
             assertFalse(state.isSaved)
             cancelAndIgnoreRemainingEvents()
         }
-        assertEquals("isbt43", userData.recentSearches.first().single().fromStopId)
+        assertEquals("jnu", userData.recentSearches.first().single().fromStopId)
     }
 
     @Test
     fun `saving toggles the saved flag`() = runTest {
-        val vm = viewModel("plaza", "tribune")
+        val vm = viewModel("lajpat", "ashram")
         vm.uiState.test {
             while (awaitItem() !is SearchResultsUiState.Success) Unit
             vm.toggleSaved()
@@ -59,7 +59,7 @@ class SearchResultsViewModelTest {
 
     @Test
     fun `unknown stop ids give a dedicated state`() = runTest {
-        viewModel("nowhere", "pec").uiState.test {
+        viewModel("nowhere", "indiagate").uiState.test {
             var state = awaitItem()
             while (state == SearchResultsUiState.Loading) state = awaitItem()
             assertEquals(SearchResultsUiState.UnknownStops, state)
