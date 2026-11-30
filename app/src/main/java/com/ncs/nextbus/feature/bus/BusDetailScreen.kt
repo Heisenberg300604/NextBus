@@ -339,7 +339,11 @@ private fun BusHeader(bus: LiveBus, now: Long) {
                     Text(busStatusLine(bus), style = MaterialTheme.typography.titleSmall)
                     Text(
                         text = when (bus.activity) {
-                            BusActivity.MOVING -> stringResource(R.string.bus_speed, bus.speedKmh.roundToInt())
+                            BusActivity.MOVING -> when {
+                                !bus.speedKnown -> stringResource(R.string.bus_speed_unknown)
+                                bus.speedKmh < 1 -> stringResource(R.string.bus_stopped)
+                                else -> stringResource(R.string.bus_speed, bus.speedKmh.roundToInt())
+                            }
                             BusActivity.AT_STOP -> stringResource(R.string.bus_boarding)
                             BusActivity.LAYOVER -> stringResource(R.string.bus_departs_soon)
                         },

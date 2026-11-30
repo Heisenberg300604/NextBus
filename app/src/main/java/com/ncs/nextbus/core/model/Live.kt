@@ -44,6 +44,8 @@ data class LiveBus(
     val reportedDelay: ReportedDelay? = null,
     /** Present only when the driver of the current service run has consented to share it. */
     val driverContact: DriverContact? = null,
+    /** False when the GPS fix carried no speed, so [speedKmh] is not a measurement. */
+    val speedKnown: Boolean = true,
 ) {
     val nextStop: RouteStop get() = route.stops[nextStopIndex]
 

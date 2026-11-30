@@ -7,6 +7,7 @@ import com.ncs.nextbus.core.data.database.StaffAccountEntity
 import com.ncs.nextbus.core.data.database.toDomain
 import com.ncs.nextbus.core.data.database.toEntity
 import com.ncs.nextbus.core.data.database.toFix
+import com.ncs.nextbus.core.data.repository.StaffSeeder
 import com.ncs.nextbus.core.model.AuditEntry
 import com.ncs.nextbus.core.model.DataMode
 import com.ncs.nextbus.core.model.DelayReport
@@ -84,16 +85,24 @@ interface OperationsStore {
 @Singleton
 class RoomOperationsStore @Inject constructor(
     private val database: NextBusDatabase,
+    private val staffSeeder: StaffSeeder,
 ) : OperationsStore {
     private val staffDao get() = database.staffDao()
     private val dao get() = database.operationsDao()
 
     override suspend fun <T> transaction(block: suspend () -> T): T = database.withTransaction { block() }
 
-    override suspend fun credentials(staffId: String): StaffCredentials? =
-        staffDao.get(staffId)?.let { entity -> entity.toDomain()?.let { StaffCredentials(it, entity.pinHash, entity.pinSalt) } }
+    override suspend fun credentials(staffId: String): StaffCredentials? {
+        staffSeeder.ensureSeeded()
+        val entity = staffDao.get(staffId) ?: return null
+        val account = entity.toDomain() ?: return null
+        return StaffCredentials(account, entity.pinHash, entity.pinSalt)
+    }
 
-    override suspend fun staff(staffId: String): StaffAccount? = staffDao.get(staffId)?.toDomain()
+    override suspend fun staff(staffId: String): StaffAccount? {
+        staffSeeder.ensureSeeded()
+        return staffDao.get(staffId)?.toDomain()
+    }
 
     override fun observeStaff(staffId: String): Flow<StaffAccount?> =
         staffDao.observe(staffId).map { it?.toDomain() }.distinctUntilChanged()

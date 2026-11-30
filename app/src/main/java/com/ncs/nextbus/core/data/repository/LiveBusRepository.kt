@@ -237,6 +237,7 @@ object LiveFeedRules {
             predictions = predictions,
             isSimulated = false,
             feedTimeMillis = nowMillis,
+            speedKnown = fix.speedMetersPerSecond != null,
         )
         return applyReportedDelay(bus0, delay)
     }

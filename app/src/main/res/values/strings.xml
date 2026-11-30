@@ -62,7 +62,7 @@
     <string name="onboarding_title">Your city\'s buses, live</string>
     <string name="onboarding_subtitle">See where every bus is right now and exactly when it reaches your stop.</string>
     <string name="onboarding_live_title">Live tracking</string>
-    <string name="onboarding_live_body">Watch buses move on the map with arrival times that update every second.</string>
+    <string name="onboarding_live_body">Watch buses move on the map with arrival times that update every second. The Delhi-NCR demo fleet is simulated and always labelled as such.</string>
     <string name="onboarding_plan_title">Plan in seconds</string>
     <string name="onboarding_plan_body">Choose where you are and where you\'re going to see direct buses, fares and next departures.</string>
     <string name="onboarding_safe_title">Travel safer</string>
@@ -109,6 +109,8 @@
     <string name="bus_not_found_title">Bus not found</string>
     <string name="bus_registration">Registration</string>
     <string name="bus_speed">Moving at %1$d km/h</string>
+    <string name="bus_speed_unknown">Speed not reported</string>
+    <string name="bus_stopped">Stopped</string>
     <string name="bus_stale_banner">This bus last reported its position %1$s. Its location and times may be out of date.</string>
     <string name="bus_status_at_stop">At %1$s</string>
     <string name="bus_status_layover">Waiting at %1$s</string>

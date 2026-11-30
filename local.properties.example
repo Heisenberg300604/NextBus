@@ -1,0 +1,8 @@
+# Copy to local.properties (git-ignored) and fill in. Never commit real keys.
+
+# Android SDK location (Android Studio writes this for you).
+sdk.dir=/path/to/Android/sdk
+
+# Optional: Google Maps SDK for Android key. Without it the app shows a list fallback instead of map tiles.
+# Restrict it in Google Cloud Console to com.ncs.nextbus and com.ncs.nextbus.debug plus your signing certificate.
+MAPS_API_KEY=your-maps-key-here

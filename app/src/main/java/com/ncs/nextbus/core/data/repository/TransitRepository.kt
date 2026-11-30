@@ -29,6 +29,48 @@ interface TransitRepository {
     fun observeNetwork(): Flow<TransitNetwork> = flow { emit(getNetwork()) }
 }
 
+/**
+ * Provisions the demo staff roster. This stands in for an administrative provisioning process: the app
+ * has no way to create accounts or change roles. PIN hashing is deliberately slow, so this runs in the
+ * background after launch and is awaited only by staff operations.
+ */
+@Singleton
+class StaffSeeder @Inject constructor(
+    private val database: NextBusDatabase,
+    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+) {
+    private val mutex = Mutex()
+
+    @Volatile
+    private var done = false
+
+    suspend fun ensureSeeded() {
+        if (done) return
+        mutex.withLock {
+            if (done) return
+            withContext(ioDispatcher) {
+                if (database.staffDao().count() == 0) {
+                    val accounts = SeedNetwork.staff.map { staff ->
+                        val salt = PinHasher.newSalt()
+                        StaffAccountEntity(
+                            id = staff.id,
+                            displayName = staff.name,
+                            role = staff.role.name,
+                            phone = staff.phone,
+                            pinHash = PinHasher.hash(staff.demoPin, salt),
+                            pinSalt = salt,
+                            active = true,
+                            shareContactInSos = false,
+                        )
+                    }
+                    database.staffDao().insertIfAbsent(accounts)
+                }
+            }
+            done = true
+        }
+    }
+}
+
 /** Serves the network from Room, seeding it from [SeedNetwork] on first use or when the seed version changes. */
 @Singleton
 class OfflineTransitRepository @Inject constructor(
@@ -58,7 +100,6 @@ class TransitSeeder @Inject constructor(
     suspend fun ensureSeeded() {
         val dao = database.transitDao()
         val staffDao = database.staffDao()
-        if (staffDao.count() == 0) seedStaff()
         if (preferences.seedVersion() == SeedNetwork.VERSION && dao.stopCount() > 0) return
 
         Timber.i("Seeding transit network v%d", SeedNetwork.VERSION)
@@ -82,24 +123,4 @@ class TransitSeeder @Inject constructor(
         preferences.setSeedVersion(SeedNetwork.VERSION)
     }
 
-    /**
-     * Provisions the demo staff roster. This stands in for an administrative provisioning process:
-     * the app has no way to create accounts or change roles. Existing rows are never overwritten.
-     */
-    private suspend fun seedStaff() {
-        val accounts = SeedNetwork.staff.map { staff ->
-            val salt = PinHasher.newSalt()
-            StaffAccountEntity(
-                id = staff.id,
-                displayName = staff.name,
-                role = staff.role.name,
-                phone = staff.phone,
-                pinHash = PinHasher.hash(staff.demoPin, salt),
-                pinSalt = salt,
-                active = true,
-                shareContactInSos = false,
-            )
-        }
-        database.staffDao().insertIfAbsent(accounts)
-    }
 }

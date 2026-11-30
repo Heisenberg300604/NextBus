@@ -15,13 +15,14 @@ interface TransitDao {
     @Query("SELECT * FROM stops")
     suspend fun stops(): List<StopEntity>
 
-    @Query("SELECT * FROM routes ORDER BY id")
+    // LENGTH first so "st2" sorts before "st10".
+    @Query("SELECT * FROM routes ORDER BY LENGTH(id), id")
     suspend fun routes(): List<RouteEntity>
 
     @Query("SELECT * FROM route_stops ORDER BY routeId, sequence")
     suspend fun routeStops(): List<RouteStopEntity>
 
-    @Query("SELECT * FROM buses ORDER BY routeId, fleetIndex")
+    @Query("SELECT * FROM buses ORDER BY LENGTH(routeId), routeId, fleetIndex")
     suspend fun buses(): List<BusEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

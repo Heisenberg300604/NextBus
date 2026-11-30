@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ncs.nextbus.core.data.database.NextBusDatabase
 import com.ncs.nextbus.core.data.ops.RoomOperationsStore
+import com.ncs.nextbus.core.data.repository.StaffSeeder
+import kotlinx.coroutines.Dispatchers
 import com.ncs.nextbus.core.data.sync.OutboxType
 import com.ncs.nextbus.core.data.sync.RoomOutboxStore
 import com.ncs.nextbus.core.model.AlertSeverity
@@ -31,7 +33,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class OperationsStoreTest {
     private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), NextBusDatabase::class.java).build()
-    private val store = RoomOperationsStore(db)
+    private val store = RoomOperationsStore(db, StaffSeeder(db, Dispatchers.IO))
     private val outbox = RoomOutboxStore(db)
 
     @After
