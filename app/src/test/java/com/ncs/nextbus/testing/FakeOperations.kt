@@ -236,3 +236,10 @@ class OperationsHarness(mode: DataMode = DataMode.DEMO) {
         store.addStaff("CR01", UserRole.CONTROL_ROOM, "1357")
     }
 }
+
+class FakeServiceInfoRepository : com.ncs.nextbus.core.data.ops.ServiceInfoRepository {
+    val alerts = MutableStateFlow<List<ServiceAlert>>(emptyList())
+    val statuses = MutableStateFlow<Map<String, RouteStatus>>(emptyMap())
+    override val activeAlerts: Flow<List<ServiceAlert>> = alerts
+    override val routeStatuses: Flow<Map<String, RouteStatus>> = statuses
+}

@@ -9,7 +9,9 @@ import com.ncs.nextbus.core.model.DeviceLocation
 import com.ncs.nextbus.core.model.GeoPoint
 import com.ncs.nextbus.core.model.LocationSource
 import com.ncs.nextbus.navigation.StopField
+import com.ncs.nextbus.testing.FakeAppModeRepository
 import com.ncs.nextbus.testing.FakeLiveBusRepository
+import com.ncs.nextbus.testing.FakeServiceInfoRepository
 import com.ncs.nextbus.testing.FakeLocationRepository
 import com.ncs.nextbus.testing.FakePreferencesRepository
 import com.ncs.nextbus.testing.FakeTransitRepository
@@ -28,6 +30,7 @@ class HomeViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val location = FakeLocationRepository()
+    private val serviceInfo = FakeServiceInfoRepository()
     private val viewModel by lazy {
         HomeViewModel(
             SavedStateHandle(),
@@ -35,6 +38,8 @@ class HomeViewModelTest {
             ObserveNearbyBusesUseCase(FakeLiveBusRepository(), ObserveReferenceLocationUseCase(location)),
             FakeUserDataRepository(),
             FakePreferencesRepository(),
+            serviceInfo,
+            FakeAppModeRepository(),
         )
     }
 
@@ -63,6 +68,21 @@ class HomeViewModelTest {
         viewModel.uiState.test {
             val content = awaitContent { it.reference.isDevice }
             assertEquals("noida18", content.nearestStop?.stop?.id)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `active alerts are shown with their route number`() = runTest {
+        serviceInfo.alerts.value = listOf(
+            com.ncs.nextbus.core.model.ServiceAlert(
+                "a1", com.ncs.nextbus.core.model.DataMode.DEMO, "st3", "Diversion", "ITO closed",
+                com.ncs.nextbus.core.model.AlertSeverity.WARNING, "CR01", 0L, null,
+            ),
+        )
+        viewModel.uiState.test {
+            val content = awaitContent { it.alerts.isNotEmpty() }
+            assertEquals("ST3", content.alerts.single().second)
             cancelAndIgnoreRemainingEvents()
         }
     }

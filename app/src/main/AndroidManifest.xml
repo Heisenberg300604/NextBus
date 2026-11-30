@@ -8,6 +8,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- Driver GPS sharing during an active Live service run (foreground service with a notification). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Service alert notifications and the tracking notification (Android 13+ asks the user). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- SOS: open the dialer / SMS app (no call or SMS permission needed). -->
     <queries>
         <intent>
@@ -40,6 +46,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".feature.driver.DriverTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Persists the per-app language choice on Android 12 and below. -->
         <service

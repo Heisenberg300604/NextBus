@@ -17,7 +17,11 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.ncs.nextbus.core.model.UserRole
 import com.ncs.nextbus.feature.bus.BusDetailScreen
+import com.ncs.nextbus.feature.controlroom.ControlRoomScreen
+import com.ncs.nextbus.feature.driver.DriverConsoleScreen
+import com.ncs.nextbus.feature.staff.StaffSignInScreen
 import com.ncs.nextbus.feature.home.HomeScreen
 import com.ncs.nextbus.feature.home.HomeViewModel
 import com.ncs.nextbus.feature.map.MapScreen
@@ -58,6 +62,7 @@ fun NextBusNavHost(
     val toStop: (String) -> Unit = { navController.navigate(StopDetailRoute(it)) }
     val toSearch: (String, String) -> Unit = { from, to -> navController.navigate(SearchResultsRoute(from, to)) }
     val toSos: () -> Unit = { navController.navigate(SosRoute) { launchSingleTop = true } }
+    val toStaffSignIn: () -> Unit = { navController.navigate(StaffSignInRoute) { launchSingleTop = true } }
 
     NavHost(
         navController = navController,
@@ -99,7 +104,23 @@ fun NextBusNavHost(
             SavedScreen(onRouteClick = toRoute, onJourneyClick = toSearch, onBusClick = toBus)
         }
         composable<ProfileRoute> {
-            ProfileScreen(onLocationPermissionChanged = onLocationPermissionChanged, onOpenSos = toSos)
+            ProfileScreen(
+                onLocationPermissionChanged = onLocationPermissionChanged,
+                onOpenSos = toSos,
+                onStaffSignIn = toStaffSignIn,
+                onOpenConsole = { role -> navController.navigateToTopLevel(consoleFor(role)) },
+            )
+        }
+        composable<DriverConsoleRoute> { DriverConsoleScreen(onSignIn = toStaffSignIn) }
+        composable<ControlRoomRoute> { ControlRoomScreen(onSignIn = toStaffSignIn, onBusClick = toBus) }
+        composable<StaffSignInRoute> {
+            StaffSignInScreen(
+                onBack = back,
+                onSignedIn = { role ->
+                    navController.popBackStack()
+                    navController.navigateToTopLevel(consoleFor(role))
+                },
+            )
         }
         composable<StopPickerRoute> {
             StopPickerScreen(
@@ -108,6 +129,7 @@ fun NextBusNavHost(
                     navController.previousBackStackEntry?.savedStateHandle?.set(NavResults.keyFor(field), stopId)
                     navController.popBackStack()
                 },
+                onRouteClick = toRoute,
             )
         }
         composable<SearchResultsRoute> {
@@ -139,3 +161,6 @@ fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
         restoreState = true
     }
 }
+
+private fun consoleFor(role: UserRole): TopLevelDestination =
+    if (role == UserRole.CONTROL_ROOM) TopLevelDestination.CONTROL_ROOM else TopLevelDestination.DRIVER

@@ -41,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,10 @@ import com.ncs.nextbus.core.designsystem.theme.Sizes
 import com.ncs.nextbus.core.designsystem.theme.Spacing
 import com.ncs.nextbus.core.designsystem.theme.supportsDynamicColor
 import com.ncs.nextbus.core.model.ThemeMode
+import com.ncs.nextbus.core.model.UserRole
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.platform.LocalResources
 import com.ncs.nextbus.core.model.UserPreferences
 import com.ncs.nextbus.core.ui.AppLanguage
 import com.ncs.nextbus.core.ui.hasLocationPermission
@@ -79,17 +84,27 @@ import com.ncs.nextbus.core.ui.rememberLocationPermissionRequest
 fun ProfileScreen(
     onLocationPermissionChanged: () -> Unit,
     onOpenSos: () -> Unit,
+    onStaffSignIn: () -> Unit,
+    onOpenConsole: (UserRole) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel(),
+    operationsViewModel: OperationsSettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val operations by operationsViewModel.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    LaunchedEffect(operationsViewModel) {
+        operationsViewModel.messages.collect { snackbar.showSnackbar(resources.getString(it)) }
+    }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.nav_profile)) }, scrollBehavior = scrollBehavior)
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         when (val current = state) {
             ProfileUiState.Loading -> LoadingState(Modifier.padding(padding))
@@ -105,6 +120,15 @@ fun ProfileScreen(
                     onAdd = viewModel::addEmergencyContact,
                     onRemove = viewModel::removeEmergencyContact,
                     onOpenSos = onOpenSos,
+                )
+                operationsSettings(
+                    state = operations,
+                    onDataMode = operationsViewModel::setDataMode,
+                    onSpeed = operationsViewModel::setSpeed,
+                    onAlertNotifications = operationsViewModel::setAlertNotifications,
+                    onStaffSignIn = onStaffSignIn,
+                    onOpenConsole = onOpenConsole,
+                    onSignOut = operationsViewModel::signOut,
                 )
                 settingsSections(
                     preferences = current.preferences,

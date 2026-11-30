@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.ncs.nextbus.core.domain.SearchJourneysUseCase
 import com.ncs.nextbus.testing.FakeLiveBusRepository
+import com.ncs.nextbus.testing.FakeServiceInfoRepository
 import com.ncs.nextbus.testing.FakeTransitRepository
 import com.ncs.nextbus.testing.FakeUserDataRepository
 import com.ncs.nextbus.testing.MainDispatcherRule
@@ -19,6 +20,7 @@ class SearchResultsViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val serviceInfo = FakeServiceInfoRepository()
     private val userData = FakeUserDataRepository()
 
     private fun viewModel(from: String, to: String): SearchResultsViewModel {
@@ -28,6 +30,7 @@ class SearchResultsViewModelTest {
             transit,
             SearchJourneysUseCase(transit, FakeLiveBusRepository()),
             userData,
+            serviceInfo,
         )
     }
 
@@ -53,6 +56,20 @@ class SearchResultsViewModelTest {
             var state = awaitItem()
             while (state !is SearchResultsUiState.Success || !state.isSaved) state = awaitItem()
             assertTrue(state.isSaved)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `suspended routes are flagged and listed last`() = runTest {
+        serviceInfo.statuses.value = mapOf(
+            "st3" to com.ncs.nextbus.core.model.RouteStatus("st3", com.ncs.nextbus.core.model.DataMode.DEMO, true, "Flooding", 0L, "CR01"),
+        )
+        viewModel("lajpat", "ashram").uiState.test {
+            var state = awaitItem()
+            while (state !is SearchResultsUiState.Success) state = awaitItem()
+            assertEquals(listOf("st12", "st3"), state.options.map { it.route.id })
+            assertEquals("Flooding", state.suspendedRoutes["st3"]?.reason)
             cancelAndIgnoreRemainingEvents()
         }
     }

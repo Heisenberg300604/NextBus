@@ -56,6 +56,7 @@ import com.ncs.nextbus.navigation.StopField
 fun StopPickerScreen(
     onBack: () -> Unit,
     onStopSelected: (field: StopField, stopId: String) -> Unit,
+    onRouteClick: (routeId: String) -> Unit,
     viewModel: StopPickerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,7 +108,7 @@ fun StopPickerScreen(
                 StopPickerUiState.Loading -> LoadingState(rows = 6, rowHeight = androidx.compose.ui.unit.Dp(56f))
                 StopPickerUiState.Error -> ErrorState()
                 is StopPickerUiState.Success -> {
-                    if (current.results.isEmpty()) {
+                    if (current.results.isEmpty() && current.matchingRoutes.isEmpty()) {
                         EmptyState(
                             icon = Icons.Outlined.SearchOff,
                             title = stringResource(R.string.stop_search_empty_title),
@@ -125,6 +126,14 @@ fun StopPickerScreen(
                                     )
                                     HorizontalDivider()
                                 }
+                            }
+                            items(current.matchingRoutes, key = { "route-${it.id}" }) { route ->
+                                ListItem(
+                                    overlineContent = { Text(stringResource(R.string.stop_search_route)) },
+                                    headlineContent = { Text(route.name) },
+                                    leadingContent = { RouteBadge(route.number, route.colorArgb) },
+                                    modifier = Modifier.clickable(role = Role.Button) { onRouteClick(route.id) },
+                                )
                             }
                             items(current.results, key = { it.stop.id }) { option ->
                                 StopOptionRow(option = option, onClick = { onStopSelected(viewModel.field, option.stop.id) })
@@ -148,8 +157,11 @@ private fun StopOptionRow(
         overlineContent = overline?.let { { Text(it) } },
         headlineContent = { Text(option.stop.name) },
         supportingContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                option.routes.forEach { RouteBadge(it.number, it.colorArgb) }
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                if (option.stop.nameHi.isNotBlank()) Text(option.stop.nameHi)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    option.routes.forEach { RouteBadge(it.number, it.colorArgb) }
+                }
             }
         },
         leadingContent = {
