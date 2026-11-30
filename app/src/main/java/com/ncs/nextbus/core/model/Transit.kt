@@ -15,6 +15,10 @@ data class Stop(
     val id: String,
     val name: String,
     val location: GeoPoint,
+    /** Hindi name, used for search (and display where the UI asks for it). Empty when unknown. */
+    val nameHi: String = "",
+    /** Other names people use for this place (old names, nearby landmarks, metro station names). */
+    val aliases: List<String> = emptyList(),
 )
 
 data class RouteStop(
@@ -55,9 +59,6 @@ data class Bus(
     val routeId: String,
     val registration: String,
     val capacity: Int,
-    val driverName: String,
-    /** Only ever surfaced inside the SOS share payload, never on regular screens. */
-    val driverPhone: String,
     /** Position of this bus in its route's rotation (0-based). */
     val fleetIndex: Int,
     /** Demo flag: this bus periodically stops reporting, to exercise stale/offline states. */

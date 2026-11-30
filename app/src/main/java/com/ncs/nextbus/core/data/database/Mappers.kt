@@ -10,6 +10,8 @@ import com.ncs.nextbus.core.model.Stop
 import com.ncs.nextbus.core.model.TransitNetwork
 import com.ncs.nextbus.core.model.Trip
 
+private const val ALIAS_SEPARATOR = "|"
+
 internal object PathCodec {
     fun encode(points: List<GeoPoint>): String = points.joinToString(";") { "${it.latitude},${it.longitude}" }
 
@@ -22,7 +24,16 @@ internal object PathCodec {
 }
 
 internal fun TransitNetwork.toEntities(): TransitEntities = TransitEntities(
-    stops = stops.map { StopEntity(it.id, it.name, it.location.latitude, it.location.longitude) },
+    stops = stops.map {
+        StopEntity(
+            id = it.id,
+            name = it.name,
+            latitude = it.location.latitude,
+            longitude = it.location.longitude,
+            nameHi = it.nameHi,
+            aliases = it.aliases.joinToString(ALIAS_SEPARATOR),
+        )
+    },
     routes = routes.map {
         RouteEntity(
             id = it.id,
@@ -46,8 +57,6 @@ internal fun TransitNetwork.toEntities(): TransitEntities = TransitEntities(
             routeId = it.routeId,
             registration = it.registration,
             capacity = it.capacity,
-            driverName = it.driverName,
-            driverPhone = it.driverPhone,
             fleetIndex = it.fleetIndex,
             hasUnreliableGps = it.hasUnreliableGps,
         )
@@ -63,7 +72,13 @@ internal data class TransitEntities(
     /** Rebuilds the domain network, skipping any row that references missing data. */
     fun toNetwork(): TransitNetwork {
         val stopsById = stops.associate {
-            it.id to Stop(it.id, it.name, GeoPoint(it.latitude, it.longitude))
+            it.id to Stop(
+                id = it.id,
+                name = it.name,
+                location = GeoPoint(it.latitude, it.longitude),
+                nameHi = it.nameHi,
+                aliases = it.aliases.split(ALIAS_SEPARATOR).filter(String::isNotBlank),
+            )
         }
         val stopsByRoute = routeStops.groupBy { it.routeId }
         val domainRoutes = routes.mapNotNull { entity ->
@@ -92,8 +107,6 @@ internal data class TransitEntities(
                 routeId = it.routeId,
                 registration = it.registration,
                 capacity = it.capacity,
-                driverName = it.driverName,
-                driverPhone = it.driverPhone,
                 fleetIndex = it.fleetIndex,
                 hasUnreliableGps = it.hasUnreliableGps,
             )

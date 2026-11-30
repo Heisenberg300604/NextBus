@@ -23,7 +23,9 @@ internal object SeedBuilder {
     const val MIN_LAYOVER_MINUTES = 3.0
 
     fun build(): TransitNetwork {
-        val stops = SeedNetwork.stops.map { Stop(it.id, it.name, GeoPoint(it.latitude, it.longitude)) }
+        val stops = SeedNetwork.stops.map {
+            Stop(it.id, it.name, GeoPoint(it.latitude, it.longitude), nameHi = it.nameHi, aliases = it.aliases)
+        }
         val stopsById = stops.associateBy { it.id }
         val routes = SeedNetwork.routes.map { buildRoute(it, stopsById) }
         val buses = buildFleet(routes)
@@ -73,7 +75,6 @@ internal object SeedBuilder {
     private fun buildFleet(routes: List<Route>): List<Bus> {
         var counter = 0
         return routes.flatMap { route ->
-            val seed = SeedNetwork.routes.first { it.id == route.id }
             val cycleMinutes = 2 * (route.runMinutes + route.layoverMinutes)
             val fleetSize = Math.round(cycleMinutes / route.headwayMinutes).toInt()
             (0 until fleetSize).map { fleetIndex ->
@@ -81,15 +82,12 @@ internal object SeedBuilder {
                 Bus(
                     id = "${route.id}-b${fleetIndex + 1}",
                     routeId = route.id,
-                    registration = "CH01 G${seed.registrationSeries} ${2101 + n}",
+                    registration = SeedNetwork.REGISTRATION_FORMAT.format(101 + n),
                     capacity = when (route.fuelType) {
                         FuelType.ELECTRIC -> 40
                         FuelType.CNG -> 52
                         FuelType.DIESEL -> 56
                     },
-                    driverName = SeedNetwork.driverNames[n % SeedNetwork.driverNames.size],
-                    // Deliberately non-dialable demo numbers (000 exchange).
-                    driverPhone = "+91 172 000 %04d".format(1100 + n),
                     fleetIndex = fleetIndex,
                     hasUnreliableGps = route.id == SeedNetwork.UNRELIABLE_GPS_ROUTE_ID &&
                         fleetIndex == SeedNetwork.UNRELIABLE_GPS_FLEET_INDEX,

@@ -33,8 +33,24 @@ data class LiveBus(
     val delayMinutes: Int,
     val lastUpdatedMillis: Long,
     val predictions: List<StopPrediction>,
+    /**
+     * True for buses produced by the on-device simulator (Demo mode). Simulated buses must never be
+     * presented as live operational data.
+     */
+    val isSimulated: Boolean = true,
+    /** The feed's clock when this snapshot was taken (accelerated in Demo mode at 30x). */
+    val feedTimeMillis: Long = lastUpdatedMillis,
+    /** The latest delay reported by this bus's driver for the current service run, if any. */
+    val reportedDelay: ReportedDelay? = null,
+    /** Present only when the driver of the current service run has consented to share it. */
+    val driverContact: DriverContact? = null,
 ) {
     val nextStop: RouteStop get() = route.stops[nextStopIndex]
+
+    /** How old the last position report was when this snapshot was taken. */
+    val reportAgeMillis: Long get() = (feedTimeMillis - lastUpdatedMillis).coerceAtLeast(0)
+
+    val freshness: Freshness get() = Freshness.of(lastUpdatedMillis, feedTimeMillis)
     val headsign: Stop get() = route.headsign(direction)
     val isDelayed: Boolean get() = delayMinutes >= DELAY_THRESHOLD_MINUTES
 
@@ -77,3 +93,9 @@ enum class Freshness {
         }
     }
 }
+
+/** A delay a driver reported for their current run. */
+data class ReportedDelay(val minutes: Int, val reason: DelayReason, val reportedAtMillis: Long)
+
+/** Driver contact details, only ever attached when the driver opted in to sharing them in SOS messages. */
+data class DriverContact(val name: String, val phone: String)
